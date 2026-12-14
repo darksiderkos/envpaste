@@ -228,5 +228,5 @@ Dockerfile              FROM scratch, static musl, non-root, read-only rootfs
 2. Fill page + WebCrypto + interop test. **Done 2026-12-14.**
 3. CLI: `request`, `wait`, `status`, `pull`, `cancel`, `gen`, `--notify`. **Done 2026-12-14.**
 4. Dockerfile, deploy examples, skill, README. **Done 2026-12-14.**
-5. CI + release workflow (GHCR multi-arch, CLI binaries for Linux and macOS on x86_64 and arm64, Windows x86_64).
-6. Dogfood on kos-ubuntu at `https://envpaste.lan.kostalabs.top` (Traefik labels, LAN only).
+5. CI + release workflow (GHCR multi-arch, CLI binaries for Linux and macOS on x86_64 and arm64, Windows x86_64). **Done 2026-12-14**: CI green, `v0.1.0-rc.1` released through the whole pipeline.
+6. Dogfood on kos-ubuntu at `https://envpaste.lan.kostalabs.top` (Traefik labels, LAN only). **Done 2026-12-14**: CLI and skill installed for Claude Code and Codex; a headless Claude Code agent filled a `.env` through it without seeing a value.
