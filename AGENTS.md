@@ -15,7 +15,12 @@ No local Rust needed: `scripts/cargo.sh` runs cargo in a container as your user 
 - `node tests/interop/gen-vectors.mjs` regenerates `tests/interop/vectors.json` after a crypto change
 - `scripts/e2e.sh`: headless Chromium against the real server image; screenshots in `target/e2e/`
 - `scripts/cargo.sh fmt --all`
-- `docker build -t envpaste:dev .` builds the server image.
+- `docker build -t envpaste:dev .` builds the server image (`docker buildx build --platform
+  linux/amd64,linux/arm64 .` for both architectures).
+- CI (`.github/workflows/ci.yml`) runs all of the above plus the image size check on every push.
+- Release: bump `version` in the root `Cargo.toml`, commit, push a tag `vX.Y.Z` (or `vX.Y.Z-rc.N` for
+  a prerelease). `release.yml` pushes `ghcr.io/darksiderkos/envpaste` and attaches the CLI binaries
+  and `SHA256SUMS`, the names `install.sh` downloads.
 
 ## Rules
 

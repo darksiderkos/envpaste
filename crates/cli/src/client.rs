@@ -1,15 +1,30 @@
 //! HTTP calls to an envpaste server.
 
+use std::sync::Arc;
 use std::time::Duration;
 
 use envpaste_protocol::{CreateRequest, CreateResponse, EncryptedPayload, ErrorBody, StatusResponse};
 use serde::de::DeserializeOwned;
-use ureq::Agent;
 use ureq::http::Response;
+use ureq::tls::TlsConfig;
+use ureq::{Agent, config::ConfigBuilder, typestate::AgentScope};
 
 use crate::{Failure, Result};
 
 const USER_AGENT: &str = concat!("envpaste/", env!("CARGO_PKG_VERSION"));
+
+/// Agent settings shared by every call: rustls with the ring provider and webpki roots.
+///
+/// rustls deprecates ring's provider for lacking post-quantum key exchange. Here TLS only carries
+/// bearer tokens that die within hours and payloads that are already end-to-end encrypted with
+/// X25519, so that buys nothing, while ring keeps the binary small and cross-compiles cleanly.
+#[allow(deprecated)]
+fn config() -> ConfigBuilder<AgentScope> {
+    let tls = TlsConfig::builder()
+        .unversioned_rustls_crypto_provider(Arc::new(rustls::crypto::ring::default_provider()))
+        .build();
+    Agent::config_builder().tls_config(tls)
+}
 
 pub struct Client {
     agent: Agent,
@@ -31,7 +46,7 @@ type Resp = Response<ureq::Body>;
 
 impl Client {
     pub fn new(base: &str) -> Client {
-        let config = Agent::config_builder()
+        let config = config()
             .http_status_as_error(false)
             .timeout_connect(Some(Duration::from_secs(15)))
             .timeout_global(Some(Duration::from_secs(180)))
@@ -126,7 +141,7 @@ fn server_error(resp: &mut Resp) -> Failure {
 
 /// Posts a notification about a new request. `format`: `text`, `ntfy` or `json`.
 pub fn notify(url: &str, format: &str, text: &str, json: &serde_json::Value, fill_url: &str) -> Result<()> {
-    let agent: Agent = Agent::config_builder().timeout_global(Some(Duration::from_secs(15))).build().into();
+    let agent: Agent = config().timeout_global(Some(Duration::from_secs(15))).build().into();
     let req = agent.post(url).header("User-Agent", USER_AGENT);
     let sent = match format {
         "json" => req.send_json(json),

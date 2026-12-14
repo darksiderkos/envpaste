@@ -1,0 +1,48 @@
+name: ci
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  rust:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          components: clippy, rustfmt
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+      - uses: Swatinem/rust-cache@v2
+      - run: cargo fmt --all --check
+      - run: cargo clippy --workspace --all-targets --all-features --locked -- -D warnings
+      - run: cargo test --workspace --all-features --locked
+      - name: Page tests (crypto.js, dotenv.js)
+        run: node --test tests/web/*.test.mjs
+      - name: Rust decrypts freshly made browser-side vectors
+        run: |
+          node tests/interop/gen-vectors.mjs "$RUNNER_TEMP/vectors.json"
+          ENVPASTE_VECTORS="$RUNNER_TEMP/vectors.json" cargo test -p envpaste-protocol --all-features --locked --test interop
+
+  image:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - name: Build the server image
+        run: docker build -t envpaste:ci .
+      - name: Size budget (1.5 MiB)
+        run: |
+          c=$(docker create envpaste:ci)
+          docker cp -q "$c:/envpaste-server" "$RUNNER_TEMP/envpaste-server"
+          docker rm "$c" > /dev/null
+          size=$(stat -c %s "$RUNNER_TEMP/envpaste-server")
+          echo "server binary: $size bytes" | tee -a "$GITHUB_STEP_SUMMARY"
+          test "$size" -le 1572864
+      - name: Browser end-to-end test, with the CLI as the agent
+        run: scripts/e2e.sh

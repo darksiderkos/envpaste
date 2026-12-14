@@ -215,6 +215,11 @@ Dockerfile              FROM scratch, static musl, non-root, read-only rootfs
   0.996 MB image, 0.51 MB gzip download, about 0.5 MB idle RAM (axum, `opt-level="z"`, LTO,
   `panic="abort"`, stripped). A Go prototype of the milestone-1 server was 6.45 MB / 2.78 MB / 1.9 MB.
 - Page assets ≤ 30 KB (a server test enforces it). Measured: 19.8 KB.
+- The image is multi-arch without emulation: the build stage runs on the build platform and
+  cross-compiles; the server has no C dependencies, so `rust-lld` links the arm64 binary (0.87 MB).
+- CLI: about 2 MB static. TLS is rustls with the ring provider (rustls flags ring for lacking
+  post-quantum key exchange; TLS here only carries short-lived tokens and already-encrypted
+  payloads). Linux binaries are built with `cargo zigbuild` for musl, so ring's C cross-compiles.
 - Keep out of the server: TLS, HTTP client, regex engine, logging frameworks, CLI-arg parsers.
 
 ## Milestones
@@ -223,5 +228,5 @@ Dockerfile              FROM scratch, static musl, non-root, read-only rootfs
 2. Fill page + WebCrypto + interop test. **Done 2026-12-14.**
 3. CLI: `request`, `wait`, `status`, `pull`, `cancel`, `gen`, `--notify`. **Done 2026-12-14.**
 4. Dockerfile, deploy examples, skill, README. **Done 2026-12-14.**
-5. CI + release workflow (GHCR multi-arch, CLI binaries for Linux, macOS, Windows on amd64 and arm64).
+5. CI + release workflow (GHCR multi-arch, CLI binaries for Linux and macOS on x86_64 and arm64, Windows x86_64).
 6. Dogfood on kos-ubuntu at `https://envpaste.lan.kostalabs.top` (Traefik labels, LAN only).
