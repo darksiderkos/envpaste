@@ -1,0 +1,214 @@
+# envpaste: design (v0.1)
+
+Status: agreed 2026-12-14. License MIT. Repo `github.com/darksiderkos/envpaste`, image `ghcr.io/darksiderkos/envpaste`.
+
+## Problem
+
+A coding agent (Claude Code, Codex, ...) building a service needs secrets: an API key, a bot token, a
+webhook secret. Today the human pastes them into the chat (they end up in transcripts and model
+context) or edits `.env` files and deploy settings by hand.
+
+## What envpaste is
+
+A one-time web form for secrets that an agent asks for.
+
+1. The agent runs `envpaste request STRIPE_SECRET_KEY STRIPE_WEBHOOK_SECRET`.
+2. The human gets a link, opens it on a phone or desktop, fills in the values, presses Submit.
+3. The values are encrypted in the browser. The server only holds ciphertext, in memory.
+4. The agent runs `envpaste pull <id> --out .env` and decrypts locally, straight into the file.
+   The values never pass through the chat or the model's context.
+
+The server knows nothing about where the values go. It is a small relay: no filesystem, no database,
+no outbound connections. The agent decides the destination (`--out .env`, or a pipe into
+`docker secret create`, a deploy tool's API, ...).
+
+## Non-goals (v0.1)
+
+- Not a vault: nothing is stored after the TTL, no `run --` injection, no rotation.
+- No delivery targets in the server (`.env` writing, Komodo, GitHub, ...): that is the agent's job.
+- No proxy that adds keys to the agent's own API calls (OneCLI, Infisical Agent Vault do that).
+- No MCP server: an MCP tool result lands in the model's context, so pickup can't be an MCP tool.
+  The CLI plus a skill covers every agent that has a shell.
+- No users, teams or accounts. No TLS inside the server.
+
+## Components
+
+| Part | What | Tech |
+|---|---|---|
+| `envpaste-server` | API + fill page, in-memory store | Rust, axum, tokio (current-thread runtime) |
+| fill page | One form, encrypts in the browser | Plain HTML + JS + CSS, WebCrypto, no framework, no build step, embedded in the binary |
+| `envpaste` CLI | `request`, `wait`, `pull`, `cancel`, `gen` | Rust, RustCrypto crates, blocking HTTP client |
+| skill | Tells agents how and when to use the CLI | `skills/envpaste/SKILL.md` |
+
+## Flow
+
+```
+agent (CLI)                         server (memory)                     human (browser)
+-----------                         ---------------                     ---------------
+make X25519 keypair, keep private
+POST /api/requests  ─────────────▶  store request + public key
+                    ◀─────────────  id, fill link, pickup token
+print link + check code  ─ (chat, optional webhook push) ─────────────▶ open link
+                                    GET /api/fill/{t}  ◀──────────────  load form (names, hints, public key)
+GET /api/requests/{id}?wait=60 ──▶  (holds until filled or timeout)     fill, Submit
+                                    POST /api/fill/{t} ◀──────────────  encrypt in browser, send ciphertext
+                    ◀─────────────  state: filled, names: [...]
+GET /api/requests/{id}/payload ──▶  reads += 1 (wiped at max_reads)
+decrypt locally → --out .env / --stdout pipe
+```
+
+## Server
+
+### In-memory request
+
+| Field | Notes |
+|---|---|
+| `id` | 128-bit random, base64url. Not secret on its own. |
+| `fill_token` | 128-bit random, only in the fill link. Server keeps its SHA-256. |
+| `pickup_token` | 256-bit random, returned once to the CLI. Server keeps its SHA-256. |
+| `title`, `requester` | Title from the agent; requester = label of the agent token used. |
+| `keys[]` | `name`, `hint?`, `pattern?`, `optional?` |
+| `public_key` | X25519, 32 bytes, from the CLI |
+| `expires_at` | TTL default 30 min, max 24 h |
+| `max_reads`, `reads` | Default 3, max 10 |
+| `state` | `pending` → `filled`. Expired, cancelled and fully read requests are wiped and answer `404`. |
+| `payload` | `{ephemeral_public_key, nonce, ciphertext}` once filled, max 64 KiB |
+| `filled` | Names the human filled (names are not secret) |
+
+A sweeper task removes expired requests every 30 s. A restart drops everything; requests are
+short-lived, so that is acceptable. One instance only.
+
+### API
+
+Agent routes need `Authorization: Bearer <agent token>`. Per-request routes need the pickup token.
+
+| Route | Auth | Does |
+|---|---|---|
+| `POST /api/requests` | agent token | Create. Body: `title`, `keys[]`, `public_key`, `ttl_seconds?`, `max_reads?`. Returns `id`, `fill_url`, `pickup_token`, `expires_at`. |
+| `GET /api/requests/{id}?wait=N` | pickup token | State + filled names. With `wait` (max 120 s) holds the response until the state changes. |
+| `GET /api/requests/{id}/payload` | pickup token | Encrypted payload. Counts a read; the request is wiped at `max_reads`. |
+| `DELETE /api/requests/{id}` | pickup token | Cancel and wipe. |
+| `GET /f/{fill_token}` | link | The fill page. |
+| `GET /api/fill/{fill_token}` | link | Title, requester, keys, public key, expiry. No values. |
+| `POST /api/fill/{fill_token}` | link | Ciphertext + filled names. Once only; later calls get `410 Gone`. |
+| `GET /healthz` | none | `ok`. The binary also takes `--healthcheck` (scratch image has no curl). |
+
+Validation: key names `^[A-Za-z_][A-Za-z0-9_]*$`, at most 50 keys, hint ≤ 500 chars, pattern ≤ 200
+chars, title ≤ 200 chars. The server does not run `pattern`; only the page does (keeps the regex
+engine out of the binary).
+
+### Config (env vars)
+
+| Var | Default |
+|---|---|
+| `ENVPASTE_AGENT_TOKENS` | required: `label:token[,label:token...]` (label shows on the page as the requester) |
+| `ENVPASTE_PUBLIC_URL` | required: base URL used in fill links |
+| `ENVPASTE_LISTEN` | `0.0.0.0:8080` |
+| `ENVPASTE_DEFAULT_TTL` / `ENVPASTE_MAX_TTL` | `30m` / `24h` |
+| `ENVPASTE_DEFAULT_READS` / `ENVPASTE_MAX_READS` | `3` / `10` |
+| `ENVPASTE_MAX_OPEN` | `100` open requests |
+
+### HTTP hardening
+
+- CSP: `default-src 'none'; script-src 'self'; style-src 'self'; connect-src 'self'; img-src 'self' data:; form-action 'none'; frame-ancestors 'none'; base-uri 'none'`.
+- `Referrer-Policy: no-referrer` (the fill token is in the URL), `Cache-Control: no-store`, `X-Content-Type-Options: nosniff`.
+- Body limit 64 KiB. Token checks in constant time. Logs never contain tokens or payloads (`/f/<redacted>`).
+
+## Encryption
+
+- Per request, the CLI makes an X25519 keypair. The private key never leaves the agent's machine.
+- The page makes an ephemeral X25519 keypair, derives the shared secret with WebCrypto `deriveBits`
+  (explicit length 256), then `HKDF-SHA256(salt = ephemeral_pub || request_pub, info = "envpaste/v1" || id)`
+  → 32-byte key → `AES-256-GCM`, random 96-bit nonce, AAD = `"envpaste/v1" || id`.
+- Plaintext is JSON `{"NAME": "value", ...}`.
+- Browser support: WebCrypto X25519 in Chrome 133+, Firefox 130+, Safari 17+. WebCrypto works only
+  in a secure context, so the page must be served over HTTPS (or localhost).
+- **Check code:** the CLI prints a short fingerprint of its public key (e.g. `4F9A-21C7`); the page shows
+  the fingerprint of the key it got. If they differ, the server swapped the key.
+
+## CLI
+
+```
+envpaste request [--title T] [--ttl 30m] [--reads 3] [--notify URL] [--json] NAME[?][:hint] ...
+envpaste wait <id> [--timeout 10m]
+envpaste pull <id> (--out FILE | --stdout) [--format env|json|export|raw] [--key NAME]
+envpaste cancel <id>
+envpaste gen NAME [--bytes 32] --out FILE
+```
+
+- `NAME?` marks an optional key; `--pattern NAME=REGEX` adds a format check shown on the page.
+- `request` prints the link, the check code, the id and the expiry. Nothing secret.
+- The private key and pickup token go to `$XDG_STATE_HOME/envpaste/<id>.json` (mode 0600), so the
+  agent only ever handles the `id`. The CLI deletes entries after expiry.
+- `wait` exit codes: `0` filled, `2` expired or cancelled, `3` timeout.
+- `pull` needs `--out` or `--stdout` explicitly, so values are never printed by accident.
+  `--out` merges into a dotenv file: replaces existing `NAME=` lines, appends new ones, keeps
+  comments, writes atomically, mode 0600 for a new file.
+- `gen` writes a random value for internal secrets (DB password, JWT secret) without asking the
+  human and without printing it.
+- `--notify URL` (or `ENVPASTE_NOTIFY`): the CLI POSTs the link to a webhook. `--notify-format text`
+  sends a plain-text body, which works with ntfy; `json` sends `{title, url, check_code, expires_at}`.
+- Config: `ENVPASTE_URL`, `ENVPASTE_TOKEN`, `ENVPASTE_NOTIFY`.
+
+## Fill page
+
+- Shows title, requester, check code and an expiry countdown.
+- One field per key: name, hint, masked input with a show toggle, "optional" marker, a non-blocking
+  warning when the value doesn't match `pattern`.
+- "Paste a .env block": parses `KEY=value` lines (quotes, `export`, comments) and fills matching fields.
+- Submit encrypts, sends, clears the inputs and shows "Sent. You can close this page."
+- Works on phones. Light and dark via `prefers-color-scheme`. No storage, no third-party assets.
+  Budget: 30 KB for all assets.
+
+## Skill (`skills/envpaste/SKILL.md`)
+
+Rules for the agent:
+- Never ask for a secret value in chat. Never `cat`, `grep` or print `.env` or any file holding secrets.
+- Internal secrets (DB password, JWT secret): `envpaste gen`, don't ask the human.
+- External secrets: `envpaste request` with a clear hint for each key (where to find it), show the
+  link and check code to the human, `envpaste wait`, then `envpaste pull --out` or `--stdout` into a pipe.
+- Refer to secrets by name only; keep a `.env.example` with names and no values.
+
+## Threat model
+
+Protects against:
+- Secret values in chats, model context and transcripts, when the agent follows the skill.
+- A server leak: the server only ever holds ciphertext, in memory, for minutes.
+- A leaked fill link: it can be submitted once, and reading needs the pickup token plus the private key.
+
+Does not protect against:
+- An agent with a shell reading the destination file later (`cat .env`).
+- A malicious server operator serving modified page JS (a limit of every web-based E2E tool;
+  self-host it, or trust the host).
+- A compromised browser or agent machine.
+
+## Repo layout
+
+```
+Cargo.toml              workspace
+crates/protocol/        shared request/response types, check-code format
+crates/server/          envpaste-server
+crates/cli/             envpaste
+web/                    index.html, app.js, app.css (embedded into the server)
+skills/envpaste/        SKILL.md
+deploy/                 compose examples: Traefik, Caddy, Tailscale
+tests/interop/          Node WebCrypto encrypts like the page → CLI decrypts
+Dockerfile              FROM scratch, static musl, non-root, read-only rootfs
+.github/workflows/      ci (fmt, clippy, tests, image size check), release (GHCR multi-arch, CLI binaries)
+```
+
+## Size budget
+
+- Server image ≤ 1.5 MB; CI fails above it. Measured 2026-12-14 after milestone 1: 0.98 MB image,
+  0.50 MB gzip download, 0.53 MB idle RAM (axum, `opt-level="z"`, LTO, `panic="abort"`, stripped).
+  A Go prototype of the same server was 6.45 MB / 2.78 MB / 1.9 MB.
+- Keep out of the server: TLS, HTTP client, regex engine, logging frameworks, CLI-arg parsers.
+
+## Milestones
+
+1. Protocol crate + server with the in-memory store and API, with tests. **Done 2026-12-14.**
+2. Fill page + WebCrypto + interop test.
+3. CLI: `request`, `wait`, `pull`, `cancel`, `gen`, `--notify`.
+4. Dockerfile, deploy examples, skill, README.
+5. CI + release workflow (GHCR multi-arch, CLI binaries for Linux, macOS, Windows on amd64 and arm64).
+6. Dogfood on kos-ubuntu at `https://envpaste.lan.kostalabs.top` (Traefik labels, LAN only).
