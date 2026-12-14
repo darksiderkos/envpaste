@@ -1,7 +1,8 @@
 // Fills a real request in headless Chromium against a running server, then decrypts the result
 // as the agent would. Run through scripts/e2e.sh. Env: ENVPASTE_URL, ENVPASTE_TOKEN, SHOT_DIR (optional).
 import assert from "node:assert/strict";
-import { mkdirSync } from "node:fs";
+import { execFileSync } from "node:child_process";
+import { mkdirSync, readFileSync } from "node:fs";
 import { chromium } from "playwright";
 import { checkCode } from "../../web/crypto.js";
 import { decryptValues, newRecipient } from "../web/helpers.mjs";
@@ -118,6 +119,25 @@ if (shots) {
   await phone.getByRole("heading", { name: "telegram-bot" }).waitFor();
   await phone.locator("#value-OPENAI_API_KEY").fill("not-a-key");
   await phone.screenshot({ path: `${shots}/form-phone-dark.png`, fullPage: true });
+}
+
+// The real agent path: the envpaste CLI asks, the browser fills, the CLI writes the .env file.
+if (process.env.ENVPASTE_CLI) {
+  const cliEnv = { ENVPASTE_URL: base, ENVPASTE_TOKEN: agentToken, ENVPASTE_STATE_DIR: "/tmp/envpaste-e2e-state", ENVPASTE_CONFIG: "/nonexistent" };
+  const cli = (...args) => execFileSync(process.env.ENVPASTE_CLI, args, { env: cliEnv, encoding: "utf8" });
+  const r = JSON.parse(cli("request", "--json", "--title", "cli path", "API_KEY:From the provider dashboard", "WEBHOOK_SECRET?"));
+  const tab = watch(await browser.newPage());
+  await tab.goto(r.fill_url);
+  await tab.getByRole("heading", { name: "cli path" }).waitFor();
+  assert.equal(await tab.textContent("#code"), r.check_code, "page and CLI show the same check code");
+  await tab.locator("#value-API_KEY").fill("key with 'quotes' and $dollar");
+  await tab.click("#send");
+  await tab.getByRole("heading", { name: "Sent" }).waitFor();
+  assert.match(cli("wait", r.id, "--timeout", "30s"), /Filled: API_KEY\nNot filled \(optional\): WEBHOOK_SECRET/);
+  const wrote = cli("pull", r.id, "--out", "/tmp/envpaste-e2e.env");
+  assert.doesNotMatch(wrote, /quotes/, "the CLI never prints values");
+  assert.equal(readFileSync("/tmp/envpaste-e2e.env", "utf8"), `API_KEY="key with 'quotes' and $dollar"\n`);
+  console.log("cli path ok");
 }
 
 await browser.close();

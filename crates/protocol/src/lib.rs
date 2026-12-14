@@ -136,6 +136,20 @@ pub fn check_code(public_key: &[u8]) -> String {
     format!("{:02X}{:02X}-{:02X}{:02X}", h[0], h[1], h[2], h[3])
 }
 
+/// `90s`, `30m`, `24h`, `7d`, or plain seconds.
+pub fn parse_duration(s: &str) -> Result<std::time::Duration, String> {
+    let s = s.trim();
+    let (num, mult) = match s.char_indices().last() {
+        Some((i, 's')) => (&s[..i], 1),
+        Some((i, 'm')) => (&s[..i], 60),
+        Some((i, 'h')) => (&s[..i], 3600),
+        Some((i, 'd')) => (&s[..i], 86400),
+        _ => (s, 1),
+    };
+    let n: u64 = num.parse().map_err(|_| format!("bad duration {s:?} (use e.g. 90s, 30m, 24h)"))?;
+    n.checked_mul(mult).map(std::time::Duration::from_secs).ok_or_else(|| format!("duration {s:?} is too large"))
+}
+
 /// `^[A-Za-z_][A-Za-z0-9_]*$`, at most [`MAX_NAME_LEN`] bytes.
 pub fn valid_key_name(name: &str) -> bool {
     let mut chars = name.chars();
@@ -233,6 +247,18 @@ mod tests {
             },
             filled: filled.iter().map(|s| s.to_string()).collect(),
         }
+    }
+
+    #[test]
+    fn durations() {
+        assert_eq!(parse_duration("90").unwrap(), std::time::Duration::from_secs(90));
+        assert_eq!(parse_duration("90s").unwrap(), std::time::Duration::from_secs(90));
+        assert_eq!(parse_duration("30m").unwrap(), std::time::Duration::from_secs(1800));
+        assert_eq!(parse_duration("24h").unwrap(), std::time::Duration::from_secs(86400));
+        assert_eq!(parse_duration("2d").unwrap(), std::time::Duration::from_secs(172800));
+        assert!(parse_duration("").is_err());
+        assert!(parse_duration("m").is_err());
+        assert!(parse_duration("1x").is_err());
     }
 
     #[test]

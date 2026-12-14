@@ -2,6 +2,8 @@
 
 use std::time::Duration;
 
+use envpaste_protocol::parse_duration;
+
 use crate::token::{Hash, hash};
 
 /// Agent tokens shorter than this are refused.
@@ -103,20 +105,6 @@ fn parse_tokens(s: &str) -> Result<Vec<AgentToken>, String> {
     Ok(out)
 }
 
-/// `90s`, `30m`, `24h`, `7d`, or plain seconds.
-pub fn parse_duration(s: &str) -> Result<Duration, String> {
-    let s = s.trim();
-    let (num, mult) = match s.char_indices().last() {
-        Some((i, 's')) => (&s[..i], 1),
-        Some((i, 'm')) => (&s[..i], 60),
-        Some((i, 'h')) => (&s[..i], 3600),
-        Some((i, 'd')) => (&s[..i], 86400),
-        _ => (s, 1),
-    };
-    let n: u64 = num.parse().map_err(|_| format!("bad duration {s:?} (use e.g. 90s, 30m, 24h)"))?;
-    n.checked_mul(mult).map(Duration::from_secs).ok_or_else(|| format!("duration {s:?} is too large"))
-}
-
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -157,17 +145,5 @@ mod tests {
         let c = cfg(&[BASE[0], ("ENVPASTE_AGENT_TOKENS", " a:0123456789abcdef , b.c:fedcba9876543210 ")]).unwrap();
         let labels: Vec<_> = c.agent_tokens.iter().map(|t| t.label.as_str()).collect();
         assert_eq!(labels, ["a", "b.c"]);
-    }
-
-    #[test]
-    fn durations() {
-        assert_eq!(parse_duration("90").unwrap(), Duration::from_secs(90));
-        assert_eq!(parse_duration("90s").unwrap(), Duration::from_secs(90));
-        assert_eq!(parse_duration("30m").unwrap(), Duration::from_secs(1800));
-        assert_eq!(parse_duration("24h").unwrap(), Duration::from_secs(86400));
-        assert_eq!(parse_duration("2d").unwrap(), Duration::from_secs(172800));
-        assert!(parse_duration("").is_err());
-        assert!(parse_duration("m").is_err());
-        assert!(parse_duration("1x").is_err());
     }
 }

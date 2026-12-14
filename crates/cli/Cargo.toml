@@ -1,0 +1,27 @@
+[package]
+name = "envpaste"
+description = "Ask a human for secrets through a one-time web form; the values never pass through your agent's chat"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+
+[lib]
+name = "envpaste_cli"
+path = "src/lib.rs"
+
+[[bin]]
+name = "envpaste"
+path = "src/main.rs"
+
+[dependencies]
+envpaste-protocol = { workspace = true, features = ["crypto"] }
+serde.workspace = true
+serde_json.workspace = true
+getrandom.workspace = true
+ureq = { version = "3", features = ["json"] }
+
+[dev-dependencies]
+envpaste-server = { path = "../server" }
+axum = { version = "0.8", default-features = false, features = ["http1", "tokio"] }
+tokio = { version = "1", features = ["rt", "net"] }

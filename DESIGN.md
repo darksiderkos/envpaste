@@ -211,7 +211,7 @@ Dockerfile              FROM scratch, static musl, non-root, read-only rootfs
 
 1. Protocol crate + server with the in-memory store and API, with tests. **Done 2026-12-14.**
 2. Fill page + WebCrypto + interop test. **Done 2026-12-14.**
-3. CLI: `request`, `wait`, `pull`, `cancel`, `gen`, `--notify`.
+3. CLI: `request`, `wait`, `status`, `pull`, `cancel`, `gen`, `--notify`. **Done 2026-12-14.**
 4. Dockerfile, deploy examples, skill, README.
 5. CI + release workflow (GHCR multi-arch, CLI binaries for Linux, macOS, Windows on amd64 and arm64).
 6. Dogfood on kos-ubuntu at `https://envpaste.lan.kostalabs.top` (Traefik labels, LAN only).
