@@ -201,10 +201,12 @@ web/                    index.html, app.js, crypto.js, dotenv.js, app.css (embed
 skills/envpaste/        SKILL.md
 docs/                   README images
 install.sh              CLI installer from GitHub releases (checks SHA256SUMS)
+setup.sh                one-step local setup: server in Docker, CLI, settings, skill; re-run updates
 deploy/                 compose examples: Traefik, Caddy, Tailscale
 tests/web/              node:test unit tests for crypto.js and dotenv.js
 tests/interop/          vectors made by web/crypto.js that the Rust side must decrypt
 tests/e2e/              headless Chromium fills a real request against the server image (scripts/e2e.sh)
+tests/setup/            setup.sh in a throwaway HOME
 Dockerfile              FROM scratch, static musl, non-root, read-only rootfs
 .github/workflows/      ci (fmt, clippy, tests, image size check), release (GHCR multi-arch, CLI binaries)
 ```

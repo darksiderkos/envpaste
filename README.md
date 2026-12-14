@@ -33,65 +33,18 @@ when it expires (30 minutes by default).
 
 ## Quick start
 
-### 1. Run the server
-
-On the machine where your agent runs:
+You need Docker (Linux or macOS). On the machine where your agent runs:
 
 ```sh
-token=$(openssl rand -hex 32)
-docker run -d --name envpaste --restart unless-stopped --read-only --cap-drop ALL \
-  -p 127.0.0.1:8080:8080 \
-  -e ENVPASTE_PUBLIC_URL=http://localhost:8080 \
-  -e ENVPASTE_AGENT_TOKENS="laptop:$token" \
-  ghcr.io/darksiderkos/envpaste:latest
-mkdir -p ~/.config/envpaste
-printf 'ENVPASTE_URL=http://localhost:8080\nENVPASTE_TOKEN=%s\n' "$token" > ~/.config/envpaste/env
-chmod 600 ~/.config/envpaste/env
+curl -fsSL https://raw.githubusercontent.com/darksiderkos/envpaste/main/setup.sh | sh
 ```
 
-To open links from your phone or another computer, the page needs HTTPS: see
-[deploy/](deploy/README.md) for Tailscale, Caddy and Traefik setups.
+It starts the server in Docker at `http://localhost:8080`, installs the `envpaste` CLI to
+`~/.local/bin`, connects the two with a new agent token in `~/.config/envpaste/env`, and installs
+the skill for Claude Code and Codex. Run it again to update; the token stays the same. For
+another port: `curl -fsSL .../setup.sh | ENVPASTE_PORT=8090 sh`.
 
-### 2. Install the CLI
-
-```sh
-curl -fsSL https://raw.githubusercontent.com/darksiderkos/envpaste/main/install.sh | sh
-```
-
-It puts `envpaste` in `~/.local/bin` (Linux and macOS, x86_64 and arm64) after checking its
-SHA-256. Windows: download `envpaste-x86_64-pc-windows-msvc.exe` from
-[Releases](https://github.com/darksiderkos/envpaste/releases). Anywhere with Rust:
-`cargo install --locked --git https://github.com/darksiderkos/envpaste envpaste`.
-
-### 3. Give your agent the skill
-
-The skill tells the agent when to use envpaste and to work with names only.
-
-```sh
-for dir in ~/.claude/skills/envpaste ~/.agents/skills/envpaste; do  # Claude Code, Codex
-  mkdir -p "$dir"
-  curl -fsSL -o "$dir/SKILL.md" \
-    https://raw.githubusercontent.com/darksiderkos/envpaste/main/skills/envpaste/SKILL.md
-done
-```
-
-For one project only, put it in the repo's `.claude/skills/envpaste/` or `.agents/skills/envpaste/`.
-
-The CLI needs network access and write access to its state folder, `~/.local/state/envpaste`.
-
-- **Claude Code:** allow `Bash(envpaste:*)` in your permissions to skip a prompt per command.
-- **Codex** in the `workspace-write` sandbox: create the folder (`mkdir -p ~/.local/state/envpaste`)
-  and add to `~/.codex/config.toml`:
-
-  ```toml
-  [sandbox_workspace_write]
-  network_access = true
-  writable_roots = ["/home/you/.local/state/envpaste"]
-  ```
-
-  `codex exec` runs read-only unless you pass `--sandbox workspace-write`.
-
-### 4. Try it
+Try it:
 
 ```console
 $ envpaste request --title "first try" 'GREETING:Type anything'
@@ -111,6 +64,43 @@ Wrote GREETING to /tmp/first-try.env
 ```
 
 Then ask your agent for something that needs a key, like "add Stripe checkout to this app".
+
+### Agent permissions
+
+The CLI needs network access and write access to its state folder, `~/.local/state/envpaste`.
+
+- **Claude Code:** allow `Bash(envpaste:*)` in your permissions to skip a prompt per command.
+- **Codex** in the `workspace-write` sandbox: create the folder (`mkdir -p ~/.local/state/envpaste`)
+  and add to `~/.codex/config.toml`:
+
+  ```toml
+  [sandbox_workspace_write]
+  network_access = true
+  writable_roots = ["/home/you/.local/state/envpaste"]
+  ```
+
+  `codex exec` runs read-only unless you pass `--sandbox workspace-write`.
+
+### Other setups
+
+- **Phone or another computer:** fill links need HTTPS there. [deploy/](deploy/README.md) has
+  Tailscale, Caddy and Traefik setups.
+- **A server that already runs elsewhere:** install only the CLI, then put `ENVPASTE_URL` and
+  `ENVPASTE_TOKEN` in `~/.config/envpaste/env`:
+
+  ```sh
+  curl -fsSL https://raw.githubusercontent.com/darksiderkos/envpaste/main/install.sh | sh
+  ```
+
+  It checks the binary's SHA-256 before installing it.
+- **The skill by hand:** copy [`skills/envpaste/SKILL.md`](skills/envpaste/SKILL.md) to
+  `~/.claude/skills/envpaste/` (Claude Code) or `~/.agents/skills/envpaste/` (Codex), or into a
+  repo's `.claude/skills/envpaste/` or `.agents/skills/envpaste/` for one project.
+- **Windows:** run the server with Docker as in [deploy/](deploy/README.md) and download
+  `envpaste-x86_64-pc-windows-msvc.exe` from [Releases](https://github.com/darksiderkos/envpaste/releases).
+- **From source:** `cargo install --locked --git https://github.com/darksiderkos/envpaste envpaste`.
+- **Remove everything:** `docker rm -f envpaste`, then
+  `rm -rf ~/.local/bin/envpaste ~/.config/envpaste ~/.local/state/envpaste ~/.claude/skills/envpaste ~/.agents/skills/envpaste`.
 
 ## Using the CLI
 

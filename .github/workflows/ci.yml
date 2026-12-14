@@ -46,3 +46,5 @@ jobs:
           test "$size" -le 1572864
       - name: Browser end-to-end test, with the CLI as the agent
         run: scripts/e2e.sh
+      - name: setup.sh (first run, re-run, port change)
+        run: tests/setup/run.sh envpaste:e2e

@@ -13,8 +13,9 @@ openssl rand -hex 32    # paste into ENVPASTE_AGENT_TOKENS, then set ENVPASTE_PU
 
 ## Only on this machine
 
-The agent and your browser run on one computer. `http://localhost` counts as secure. This starts
-the server and writes the CLI's settings in one go:
+The agent and your browser run on one computer. `http://localhost` counts as secure. The
+[`setup.sh`](../README.md#quick-start) one-liner does this for you, with the CLI and the skill. By
+hand, this starts the server and writes the CLI's settings:
 
 ```sh
 token=$(openssl rand -hex 32)

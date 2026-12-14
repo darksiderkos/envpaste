@@ -14,6 +14,8 @@ No local Rust needed: `scripts/cargo.sh` runs cargo in a container as your user 
 - `node --test tests/web/*.test.mjs`: page crypto and .env parser (Node 22+)
 - `node tests/interop/gen-vectors.mjs` regenerates `tests/interop/vectors.json` after a crypto change
 - `scripts/e2e.sh`: headless Chromium against the real server image; screenshots in `target/e2e/`
+- `tests/setup/run.sh envpaste:e2e`: runs `setup.sh` in a throwaway HOME (first run, re-run, port change);
+  needs `target/release/envpaste`, which `scripts/e2e.sh` builds
 - `scripts/cargo.sh fmt --all`
 - `docker build -t envpaste:dev .` builds the server image (`docker buildx build --platform
   linux/amd64,linux/arm64 .` for both architectures).
