@@ -20,12 +20,12 @@ hand, this starts the server and writes the CLI's settings:
 ```sh
 token=$(openssl rand -hex 32)
 docker run -d --name envpaste --restart unless-stopped --read-only --cap-drop ALL \
-  -p 127.0.0.1:8080:8080 \
-  -e ENVPASTE_PUBLIC_URL=http://localhost:8080 \
+  -p 127.0.0.1:17892:8080 \
+  -e ENVPASTE_PUBLIC_URL=http://localhost:17892 \
   -e ENVPASTE_AGENT_TOKENS="laptop:$token" \
   ghcr.io/darksiderkos/envpaste:latest
 mkdir -p ~/.config/envpaste
-printf 'ENVPASTE_URL=http://localhost:8080\nENVPASTE_TOKEN=%s\n' "$token" > ~/.config/envpaste/env
+printf 'ENVPASTE_URL=http://localhost:17892\nENVPASTE_TOKEN=%s\n' "$token" > ~/.config/envpaste/env
 chmod 600 ~/.config/envpaste/env
 ```
 
@@ -35,11 +35,11 @@ Open links from your phone or another laptop, with nothing exposed to the intern
 HTTPS with its own certificate (turn on MagicDNS and HTTPS certificates for the tailnet):
 
 ```sh
-tailscale serve --bg 8080    # prints https://<machine>.<tailnet>.ts.net
+tailscale serve --bg 17892   # prints https://<machine>.<tailnet>.ts.net
 ```
 
 Start the container as in the previous section, with `ENVPASTE_PUBLIC_URL` set to that address.
-The CLI on this machine can keep `ENVPASTE_URL=http://localhost:8080`.
+The CLI on this machine can keep `ENVPASTE_URL=http://localhost:17892`.
 
 ## A domain with Caddy
 

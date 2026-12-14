@@ -39,10 +39,10 @@ You need Docker (Linux or macOS). On the machine where your agent runs:
 curl -fsSL https://raw.githubusercontent.com/darksiderkos/envpaste/main/setup.sh | sh
 ```
 
-It starts the server in Docker at `http://localhost:8080`, installs the `envpaste` CLI to
+It starts the server in Docker at `http://localhost:17892`, installs the `envpaste` CLI to
 `~/.local/bin`, connects the two with a new agent token in `~/.config/envpaste/env`, and installs
 the skill for Claude Code and Codex. Run it again to update; the token stays the same. For
-another port: `curl -fsSL .../setup.sh | ENVPASTE_PORT=8090 sh`.
+another port: `curl -fsSL .../setup.sh | ENVPASTE_PORT=17893 sh`.
 
 Try it:
 
@@ -50,7 +50,7 @@ Try it:
 $ envpaste request --title "first try" 'GREETING:Type anything'
 Fill in GREETING here:
 
-  http://localhost:8080/f/tix3LHBbmj04B0XcXE6BsA
+  http://localhost:17892/f/tix3LHBbmj04B0XcXE6BsA
 
 Check code: B8D5-B69E (the page must show the same code)
 Expires in 30 min.

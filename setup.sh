@@ -2,12 +2,12 @@
 # One-step local setup for envpaste:
 #   curl -fsSL https://raw.githubusercontent.com/darksiderkos/envpaste/main/setup.sh | sh
 #
-# Starts the server in Docker on http://localhost:8080, installs the CLI, connects the two with a
+# Starts the server in Docker on http://localhost:17892, installs the CLI, connects the two with a
 # fresh agent token and installs the skill for Claude Code and Codex. Run it again to update: the
 # server image is refreshed and the token is kept.
 #
 # Options, as environment variables:
-#   ENVPASTE_PORT       local port (default 8080)
+#   ENVPASTE_PORT       local port (default 17892)
 #   ENVPASTE_IMAGE      server image (default ghcr.io/darksiderkos/envpaste:latest)
 #   ENVPASTE_VERSION    CLI release and skill version, like v0.1.0 (default: latest)
 #   ENVPASTE_CONTAINER  container name (default envpaste)
@@ -15,7 +15,7 @@
 set -eu
 
 repo=darksiderkos/envpaste
-port=${ENVPASTE_PORT:-8080}
+port=${ENVPASTE_PORT:-17892}
 image=${ENVPASTE_IMAGE:-ghcr.io/$repo:latest}
 name=${ENVPASTE_CONTAINER:-envpaste}
 version=${ENVPASTE_VERSION:-latest}
@@ -86,7 +86,7 @@ if [ "$start" = yes ]; then
   docker run -d --name "$name" --label "$mark=1" --restart unless-stopped \
     --read-only --cap-drop ALL --security-opt no-new-privileges \
     -p "127.0.0.1:$port:8080" --env-file "$envfile" "$image" > /dev/null \
-    || fail "the server didn't start. If port $port is taken, run again with ENVPASTE_PORT=8090"
+    || fail "the server didn't start. If port $port is taken, run again with another, like ENVPASTE_PORT=17893"
   rm -f "$envfile"
 fi
 
