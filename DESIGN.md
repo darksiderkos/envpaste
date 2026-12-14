@@ -37,7 +37,7 @@ no outbound connections. The agent decides the destination (`--out .env`, or a p
 |---|---|---|
 | `envpaste-server` | API + fill page, in-memory store | Rust, axum, tokio (current-thread runtime) |
 | fill page | One form, encrypts in the browser | Plain HTML + JS + CSS, WebCrypto, no framework, no build step, embedded in the binary |
-| `envpaste` CLI | `request`, `wait`, `pull`, `cancel`, `gen` | Rust, RustCrypto crates, blocking HTTP client |
+| `envpaste` CLI | `request`, `wait`, `status`, `pull`, `cancel`, `gen` | Rust, RustCrypto crates, blocking HTTP client |
 | skill | Tells agents how and when to use the CLI | `skills/envpaste/SKILL.md` |
 
 ## Flow
@@ -129,26 +129,36 @@ engine out of the binary).
 ## CLI
 
 ```
-envpaste request [--title T] [--ttl 30m] [--reads 3] [--notify URL] [--json] NAME[?][:hint] ...
-envpaste wait <id> [--timeout 10m]
-envpaste pull <id> (--out FILE | --stdout) [--format env|json|export|raw] [--key NAME]
+envpaste request NAME[?][:hint] ... [--title T] [--ttl 30m] [--reads 3] [--pattern NAME=REGEX]
+                 [--notify URL] [--notify-format text|ntfy|json] [--no-notify] [--json]
+envpaste wait <id> [--timeout 10m] [--json]
+envpaste status <id> [--json]
+envpaste pull <id> (--out FILE | --stdout [--format env|export|json|raw] [--key NAME])
 envpaste cancel <id>
-envpaste gen NAME [--bytes 32] --out FILE
+envpaste gen NAME ... --out FILE [--length 32] [--charset alnum|hex|base64url] [--force]
 ```
 
 - `NAME?` marks an optional key; `--pattern NAME=REGEX` adds a format check shown on the page.
-- `request` prints the link, the check code, the id and the expiry. Nothing secret.
-- The private key and pickup token go to `$XDG_STATE_HOME/envpaste/<id>.json` (mode 0600), so the
-  agent only ever handles the `id`. The CLI deletes entries after expiry.
-- `wait` exit codes: `0` filled, `2` expired or cancelled, `3` timeout.
+- `request` prints the link, the check code, the id and the expiry. Nothing secret. It refuses a
+  server whose answer carries a different check code, and warns about plain HTTP off localhost.
+- The private key and pickup token go to the state dir, `<id>.json` (dir 0700, file 0600), so the
+  agent only ever handles the `id`. Records are removed an hour after expiry, and by `cancel`.
+- `wait` long-polls `?wait=60` until the timeout. Exit codes: `0` filled, `2` expired or
+  cancelled, `3` timeout, `1` other errors, `64` usage errors.
 - `pull` needs `--out` or `--stdout` explicitly, so values are never printed by accident.
-  `--out` merges into a dotenv file: replaces existing `NAME=` lines, appends new ones, keeps
-  comments, writes atomically, mode 0600 for a new file.
-- `gen` writes a random value for internal secrets (DB password, JWT secret) without asking the
-  human and without printing it.
-- `--notify URL` (or `ENVPASTE_NOTIFY`): the CLI POSTs the link to a webhook. `--notify-format text`
-  sends a plain-text body, which works with ntfy; `json` sends `{title, url, check_code, expires_at}`.
-- Config: `ENVPASTE_URL`, `ENVPASTE_TOKEN`, `ENVPASTE_NOTIFY`.
+  `--out` merges into a dotenv file: replaces the first `NAME=` line, drops later duplicates,
+  appends new names, keeps comments and CRLF, writes atomically through symlinks; a new file gets
+  mode 0600, an existing one keeps its mode. Only requested names are written, in request order.
+- `gen` writes random values for internal secrets (DB password, JWT secret) without asking the
+  human and without printing them; it refuses names already in the file unless `--force`.
+- `--notify URL` (or `ENVPASTE_NOTIFY`): the CLI POSTs the link to a webhook. `text` is a plain
+  sentence; `ntfy` adds `Title`, `Click` and `Tags` headers; `json` sends
+  `{title, url, check_code, expires_at, keys}`. A failed webhook is a warning, not an error.
+- Settings: `ENVPASTE_URL`, `ENVPASTE_TOKEN`, `ENVPASTE_NOTIFY`, `ENVPASTE_NOTIFY_FORMAT`,
+  `ENVPASTE_STATE_DIR`, from the environment first, then `KEY=value` lines in the config file:
+  `$ENVPASTE_CONFIG`, else `$XDG_CONFIG_HOME/envpaste/env`, `%APPDATA%\envpaste\env`,
+  `~/.config/envpaste/env`. State dir: `$ENVPASTE_STATE_DIR`, else `$XDG_STATE_HOME/envpaste`,
+  `%LOCALAPPDATA%\envpaste`, `~/.local/state/envpaste`.
 
 ## Fill page
 
@@ -162,12 +172,10 @@ envpaste gen NAME [--bytes 32] --out FILE
 
 ## Skill (`skills/envpaste/SKILL.md`)
 
-Rules for the agent:
-- Never ask for a secret value in chat. Never `cat`, `grep` or print `.env` or any file holding secrets.
-- Internal secrets (DB password, JWT secret): `envpaste gen`, don't ask the human.
-- External secrets: `envpaste request` with a clear hint for each key (where to find it), show the
-  link and check code to the human, `envpaste wait`, then `envpaste pull --out` or `--stdout` into a pipe.
-- Refer to secrets by name only; keep a `.env.example` with names and no values.
+One skill for Claude Code (`~/.claude/skills/`) and Codex (`~/.agents/skills/`). It sorts each
+value into internal (`gen`) or external (`request`), hands the human the link and check code,
+waits, delivers with `pull --out` or a `--stdout` pipe, and keeps every secret a name in the
+agent's context. The file itself is the source of truth for its rules.
 
 ## Threat model
 
@@ -191,6 +199,8 @@ crates/server/          envpaste-server
 crates/cli/             envpaste
 web/                    index.html, app.js, crypto.js, dotenv.js, app.css (embedded into the server)
 skills/envpaste/        SKILL.md
+docs/                   README images
+install.sh              CLI installer from GitHub releases (checks SHA256SUMS)
 deploy/                 compose examples: Traefik, Caddy, Tailscale
 tests/web/              node:test unit tests for crypto.js and dotenv.js
 tests/interop/          vectors made by web/crypto.js that the Rust side must decrypt
@@ -212,6 +222,6 @@ Dockerfile              FROM scratch, static musl, non-root, read-only rootfs
 1. Protocol crate + server with the in-memory store and API, with tests. **Done 2026-12-14.**
 2. Fill page + WebCrypto + interop test. **Done 2026-12-14.**
 3. CLI: `request`, `wait`, `status`, `pull`, `cancel`, `gen`, `--notify`. **Done 2026-12-14.**
-4. Dockerfile, deploy examples, skill, README.
+4. Dockerfile, deploy examples, skill, README. **Done 2026-12-14.**
 5. CI + release workflow (GHCR multi-arch, CLI binaries for Linux, macOS, Windows on amd64 and arm64).
 6. Dogfood on kos-ubuntu at `https://envpaste.lan.kostalabs.top` (Traefik labels, LAN only).

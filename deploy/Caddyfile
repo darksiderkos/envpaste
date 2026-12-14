@@ -1,0 +1,4 @@
+# Fill links carry a one-time token in the path, so leave access logs off (Caddy's default).
+envpaste.example.com {
+	reverse_proxy envpaste:8080
+}

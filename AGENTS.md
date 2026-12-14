@@ -26,6 +26,8 @@ No local Rust needed: `scripts/cargo.sh` runs cargo in a container as your user 
 - The page (`web/`) is plain HTML, CSS and ES modules: no framework, no build step, no third-party
   code, no inline scripts or styles (the CSP forbids them). Build DOM with `textContent`, never
   `innerHTML`: titles and hints come from agents.
-- A wire-format change goes into `crates/protocol` and DESIGN.md in the same change.
+- The CLI prints secret values only for `pull --stdout`. Errors and output name keys, never values.
+- A wire-format change goes into `crates/protocol` and DESIGN.md in the same change. A CLI change
+  updates `envpaste help`, README.md and, when agents use it differently, `skills/envpaste/SKILL.md`.
 - Repo: `github.com/darksiderkos/envpaste`, remote `origin`. Kos allowed pushing to it (2026-12-14).
   It stays private until Kos says to make it public.

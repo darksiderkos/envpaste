@@ -1,0 +1,22 @@
+# envpaste behind a Traefik you already run. Rename the entrypoint and certresolver to yours.
+# cp envpaste.env.example envpaste.env, set ENVPASTE_PUBLIC_URL and a token, then:
+# docker compose -f compose.traefik.yaml up -d
+services:
+  envpaste:
+    image: ghcr.io/darksiderkos/envpaste:latest
+    restart: unless-stopped
+    env_file: envpaste.env
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    networks: [proxy]
+    labels:
+      traefik.enable: "true"
+      traefik.http.routers.envpaste.rule: Host(`envpaste.example.com`)
+      traefik.http.routers.envpaste.entrypoints: websecure
+      traefik.http.routers.envpaste.tls.certresolver: letsencrypt
+      traefik.http.services.envpaste.loadbalancer.server.port: "8080"
+
+networks:
+  proxy:
+    external: true

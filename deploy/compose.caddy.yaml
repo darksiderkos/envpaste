@@ -1,0 +1,25 @@
+# envpaste behind Caddy, which gets a Let's Encrypt certificate on its own.
+# 1. Point a DNS name at this host and put it in Caddyfile.
+# 2. cp envpaste.env.example envpaste.env, set ENVPASTE_PUBLIC_URL to https://<that name> and a token.
+# 3. docker compose -f compose.caddy.yaml up -d
+services:
+  envpaste:
+    image: ghcr.io/darksiderkos/envpaste:latest
+    restart: unless-stopped
+    env_file: envpaste.env
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+
+  caddy:
+    image: caddy:2-alpine
+    restart: unless-stopped
+    ports: ["80:80", "443:443"]
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy_data:/data
+      - caddy_config:/config
+
+volumes:
+  caddy_data:
+  caddy_config:
