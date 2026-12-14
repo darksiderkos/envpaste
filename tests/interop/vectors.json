@@ -1,0 +1,51 @@
+{
+  "recipient_secret": "0Ot8oO7qnlm18oO0CNzcgp4pN_PGN7waZymM0UYbikE",
+  "recipient_public": "7Y_vwRquD4BgsriyWMBsma8WiiMk-9d8gPxUNlV_T3Y",
+  "check_code": "01C6-B0F6",
+  "vectors": [
+    {
+      "id": "a",
+      "values": {
+        "A": "1"
+      },
+      "payload": {
+        "ephemeral_public_key": "Bge0RebHm5ysMbHrYqxhs-fp9ikpP94BkgLpJU374gU",
+        "nonce": "QlFlIqBPLrPL5dc3",
+        "ciphertext": "7b0yKVyUAoDw7H-2Lf8FkqbnXaaWpyG-XA"
+      }
+    },
+    {
+      "id": "Zm9vYmFyYmF6cXV4MTIzNA",
+      "values": {
+        "STRIPE_SECRET_KEY": "sk_test_51Hx",
+        "STRIPE_WEBHOOK_SECRET": "whsec_abc"
+      },
+      "payload": {
+        "ephemeral_public_key": "5a7wu4TADEG5uBwv196vem52PtrWHPGe2d3TaIPEZRA",
+        "nonce": "eTwZVFJ4wsbJEYOc",
+        "ciphertext": "XUqYkpJVnuwMeiTI0GNtadppITTlJwbjKFy2KyTCbvgkIav3GYuoxlkmb8uN1Au_yr-i3ISMoNqfj6PFcmauUiKBxRgAeYejmIe551ekyaTJurTM3oophg"
+      }
+    },
+    {
+      "id": "unicode",
+      "values": {
+        "PASSWORD": "пароль 🔑 \"quoted\" \\ back",
+        "PEM": "-----BEGIN KEY-----\nMIIB\n-----END KEY-----\n"
+      },
+      "payload": {
+        "ephemeral_public_key": "K8aFNRbvp1rcSVBWihJ-O445Fkciwve9C1J80PbYFA0",
+        "nonce": "bEzS-gMEUoUoIWSr",
+        "ciphertext": "4wH7H5hIRYUrNpk6c7YwlWS9Fy0SaVo86yGP8djj3YYdGGy1nXf1lG88rPObnsCn3KyQlepvRW5ov_f4xkJwU_FESqq1V_pI3wfOcPUU0PVY_fCho0axUZQ7fkeDN7zsb_-h9IFgBN5JrJqBmuR8pSM0WpgUyLOfmJE"
+      }
+    },
+    {
+      "id": "empty",
+      "values": {},
+      "payload": {
+        "ephemeral_public_key": "dAvLocAIty-luquwU6i0oWRodp409IEYDN_5nsarcxw",
+        "nonce": "YNEeCr1-E4z1cNJj",
+        "ciphertext": "y8Mz9xvuqi3FRKAF_cXzPDBw"
+      }
+    }
+  ]
+}

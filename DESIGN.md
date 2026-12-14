@@ -186,28 +186,31 @@ Does not protect against:
 
 ```
 Cargo.toml              workspace
-crates/protocol/        shared request/response types, check-code format
+crates/protocol/        shared request/response types, check-code format; `crypto` feature (CLI only)
 crates/server/          envpaste-server
 crates/cli/             envpaste
-web/                    index.html, app.js, app.css (embedded into the server)
+web/                    index.html, app.js, crypto.js, dotenv.js, app.css (embedded into the server)
 skills/envpaste/        SKILL.md
 deploy/                 compose examples: Traefik, Caddy, Tailscale
-tests/interop/          Node WebCrypto encrypts like the page → CLI decrypts
+tests/web/              node:test unit tests for crypto.js and dotenv.js
+tests/interop/          vectors made by web/crypto.js that the Rust side must decrypt
+tests/e2e/              headless Chromium fills a real request against the server image (scripts/e2e.sh)
 Dockerfile              FROM scratch, static musl, non-root, read-only rootfs
 .github/workflows/      ci (fmt, clippy, tests, image size check), release (GHCR multi-arch, CLI binaries)
 ```
 
 ## Size budget
 
-- Server image ≤ 1.5 MB; CI fails above it. Measured 2026-12-14 after milestone 1: 0.98 MB image,
-  0.50 MB gzip download, 0.53 MB idle RAM (axum, `opt-level="z"`, LTO, `panic="abort"`, stripped).
-  A Go prototype of the same server was 6.45 MB / 2.78 MB / 1.9 MB.
+- Server image ≤ 1.5 MB; CI fails above it. Measured 2026-12-14 after milestone 2 (page embedded):
+  0.996 MB image, 0.51 MB gzip download, about 0.5 MB idle RAM (axum, `opt-level="z"`, LTO,
+  `panic="abort"`, stripped). A Go prototype of the milestone-1 server was 6.45 MB / 2.78 MB / 1.9 MB.
+- Page assets ≤ 30 KB (a server test enforces it). Measured: 19.8 KB.
 - Keep out of the server: TLS, HTTP client, regex engine, logging frameworks, CLI-arg parsers.
 
 ## Milestones
 
 1. Protocol crate + server with the in-memory store and API, with tests. **Done 2026-12-14.**
-2. Fill page + WebCrypto + interop test.
+2. Fill page + WebCrypto + interop test. **Done 2026-12-14.**
 3. CLI: `request`, `wait`, `pull`, `cancel`, `gen`, `--notify`.
 4. Dockerfile, deploy examples, skill, README.
 5. CI + release workflow (GHCR multi-arch, CLI binaries for Linux, macOS, Windows on amd64 and arm64).

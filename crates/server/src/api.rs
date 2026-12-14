@@ -7,7 +7,7 @@ use axum::body::Bytes;
 use axum::extract::{DefaultBodyLimit, Path, Query, Request, State};
 use axum::http::{HeaderMap, HeaderValue, StatusCode, header};
 use axum::middleware::{self, Next};
-use axum::response::{IntoResponse, Response};
+use axum::response::{Html, IntoResponse, Response};
 use axum::routing::{get, post};
 use axum::{Json, Router};
 use envpaste_protocol::{CreateRequest, ErrorBody, FillSubmit, RequestState};
@@ -15,7 +15,7 @@ use serde::Deserialize;
 
 use crate::config::Config;
 use crate::store::{Error, Store};
-use crate::token;
+use crate::{token, web};
 
 /// Largest request body. The ciphertext limit is 64 KiB; base64 and JSON add about a third.
 pub const BODY_LIMIT: usize = 96 * 1024;
@@ -38,6 +38,9 @@ pub fn router(state: AppState) -> Router {
         .route("/api/requests/{id}/payload", get(payload))
         .route("/api/fill/{token}", get(fill_info).post(fill_submit))
         .route("/healthz", get(|| async { "ok" }))
+        .route("/", get(page))
+        .route("/f/{token}", get(page))
+        .route("/assets/{name}", get(asset))
         .fallback(|| async { Error::NotFound })
         .layer(DefaultBodyLimit::max(BODY_LIMIT))
         .layer(middleware::from_fn(security_headers))
@@ -149,4 +152,14 @@ async fn fill_submit(
     let submit: FillSubmit = json(&body)?;
     st.store.fill_submit(&token, submit)?;
     Ok(StatusCode::NO_CONTENT)
+}
+
+/// The fill page. It reads the fill token from its own URL.
+async fn page() -> Html<&'static str> {
+    Html(web::INDEX)
+}
+
+async fn asset(Path(name): Path<String>) -> Result<impl IntoResponse, Error> {
+    let (content_type, body) = web::asset(&name).ok_or(Error::NotFound)?;
+    Ok(([(header::CONTENT_TYPE, content_type)], body))
 }

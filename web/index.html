@@ -1,0 +1,65 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="referrer" content="no-referrer">
+<meta name="robots" content="noindex, nofollow">
+<meta name="color-scheme" content="light dark">
+<title>envpaste</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%23111827'/%3E%3Cpath d='M10 14v-3a6 6 0 0 1 12 0v3' stroke='%23fff' stroke-width='2.5' fill='none'/%3E%3Crect x='8' y='14' width='16' height='11' rx='2.5' fill='%2334d399'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="/assets/app.css">
+<script type="module" src="/assets/app.js"></script>
+</head>
+<body>
+<main>
+  <header class="brand"><span class="logo" aria-hidden="true"></span>envpaste</header>
+
+  <section data-screen="loading">
+    <p class="muted">Loading…</p>
+  </section>
+
+  <section data-screen="about" hidden>
+    <h1>Nothing to fill here</h1>
+    <p>envpaste lets a coding agent ask you for secrets without them passing through the chat. The agent gives you a link; open it to fill in the values.</p>
+  </section>
+
+  <section data-screen="error" hidden>
+    <h1>This link can't be used</h1>
+    <p id="error-text"></p>
+  </section>
+
+  <section data-screen="form" hidden>
+    <h1 id="title"></h1>
+    <dl class="meta">
+      <div><dt>Requested by</dt><dd id="requester"></dd></div>
+      <div><dt>Check code</dt><dd id="code" class="code"></dd></div>
+      <div><dt>Expires in</dt><dd id="expires"></dd></div>
+    </dl>
+    <p class="note">Your agent showed you a check code too. Send only if the two codes match.</p>
+
+    <form id="form" novalidate autocomplete="off">
+      <div id="fields"></div>
+
+      <details id="paste-box">
+        <summary>Paste a .env block instead</summary>
+        <textarea id="paste" rows="4" spellcheck="false" autocomplete="off" placeholder="NAME=value"></textarea>
+        <div class="row">
+          <button type="button" id="paste-fill" class="secondary">Fill fields</button>
+          <span id="paste-result" class="muted"></span>
+        </div>
+      </details>
+
+      <p id="form-error" class="error" role="alert" hidden></p>
+      <button type="submit" id="send" class="primary">Encrypt and send</button>
+      <p class="fine">Values are encrypted in this browser before they are sent. The server only ever holds ciphertext.</p>
+    </form>
+  </section>
+
+  <section data-screen="done" hidden>
+    <h1>Sent</h1>
+    <p>Your agent can pick up the values now. You can close this page.</p>
+  </section>
+</main>
+</body>
+</html>

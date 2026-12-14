@@ -8,8 +8,12 @@ agreed design, the wire format, the threat model and the milestones.
 No local Rust needed: `scripts/cargo.sh` runs cargo in a container as your user (it builds the
 `envpaste-dev` image on first use; caches live in `target/`).
 
-- `scripts/cargo.sh test --workspace`
-- `scripts/cargo.sh clippy --workspace --all-targets -- -D warnings`
+- `scripts/cargo.sh test --workspace --all-features` (`--all-features` turns on the protocol's `crypto`
+  feature, which the interop test needs)
+- `scripts/cargo.sh clippy --workspace --all-targets --all-features -- -D warnings`
+- `node --test tests/web/*.test.mjs`: page crypto and .env parser (Node 22+)
+- `node tests/interop/gen-vectors.mjs` regenerates `tests/interop/vectors.json` after a crypto change
+- `scripts/e2e.sh`: headless Chromium against the real server image; screenshots in `target/e2e/`
 - `scripts/cargo.sh fmt --all`
 - `docker build -t envpaste:dev .` builds the server image.
 
@@ -19,6 +23,9 @@ No local Rust needed: `scripts/cargo.sh` runs cargo in a container as your user 
   clients, regex engines, logging frameworks and argument parsers out of the server.
 - The server never sees plaintext values, never writes to disk and never makes outbound connections.
 - Never log tokens, fill links or payloads.
+- The page (`web/`) is plain HTML, CSS and ES modules: no framework, no build step, no third-party
+  code, no inline scripts or styles (the CSP forbids them). Build DOM with `textContent`, never
+  `innerHTML`: titles and hints come from agents.
 - A wire-format change goes into `crates/protocol` and DESIGN.md in the same change.
 - Repo: `github.com/darksiderkos/envpaste`, remote `origin`. Kos allowed pushing to it (2026-12-14).
   It stays private until Kos says to make it public.

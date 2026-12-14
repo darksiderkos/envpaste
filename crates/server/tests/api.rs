@@ -349,3 +349,40 @@ async fn open_request_limit() {
     let (s, _, _) = call(&t.app, "POST", "/api/requests", Some(AGENT), Some(create_body())).await;
     assert_eq!(s, StatusCode::TOO_MANY_REQUESTS);
 }
+
+#[tokio::test]
+async fn serves_the_fill_page_and_assets() {
+    let t = setup(&[]);
+    for uri in ["/", "/f/some-token"] {
+        let res = t.app.clone().oneshot(Request::get(uri).body(Body::empty()).unwrap()).await.unwrap();
+        assert_eq!(res.status(), StatusCode::OK, "{uri}");
+        assert!(res.headers()["content-type"].to_str().unwrap().starts_with("text/html"));
+        let body = res.into_body().collect().await.unwrap().to_bytes();
+        let html = String::from_utf8_lossy(&body);
+        assert!(html.contains(r#"src="/assets/app.js""#) && html.contains(r#"href="/assets/app.css""#));
+    }
+    for (name, ty) in [
+        ("app.js", "text/javascript"),
+        ("crypto.js", "text/javascript"),
+        ("dotenv.js", "text/javascript"),
+        ("app.css", "text/css"),
+    ] {
+        let (s, _, h) = call(&t.app, "GET", &format!("/assets/{name}"), None, None).await;
+        assert_eq!(s, StatusCode::OK, "{name}");
+        assert!(h["content-type"].to_str().unwrap().starts_with(ty), "{name}");
+        assert!(h["content-security-policy"].to_str().unwrap().contains("script-src 'self'"));
+    }
+    for uri in ["/assets/nope.js", "/assets/..%2FCargo.toml", "/f/", "/assets/"] {
+        assert_eq!(call(&t.app, "GET", uri, None, None).await.0, StatusCode::NOT_FOUND, "{uri}");
+    }
+}
+
+#[test]
+fn page_assets_stay_within_budget() {
+    let size = envpaste_server::web::total_size();
+    assert!(
+        size <= envpaste_server::web::BUDGET,
+        "page assets are {size} bytes, budget {}",
+        envpaste_server::web::BUDGET
+    );
+}

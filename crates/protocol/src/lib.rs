@@ -8,6 +8,9 @@ use base64::engine::general_purpose::URL_SAFE_NO_PAD;
 use serde::{Deserialize, Serialize};
 use sha2::{Digest, Sha256};
 
+#[cfg(feature = "crypto")]
+pub mod crypto;
+
 /// Protocol label, used as HKDF info prefix and AES-GCM additional data prefix.
 pub const PROTOCOL: &str = "envpaste/v1";
 

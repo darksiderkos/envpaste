@@ -4,6 +4,7 @@ pub mod api;
 pub mod config;
 pub mod store;
 pub mod token;
+pub mod web;
 
 use std::sync::Arc;
 use std::time::Duration;
