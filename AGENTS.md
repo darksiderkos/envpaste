@@ -37,4 +37,4 @@ No local Rust needed: `scripts/cargo.sh` runs cargo in a container as your user 
 - A wire-format change goes into `crates/protocol` and DESIGN.md in the same change. A CLI change
   updates `envpaste help`, README.md and, when agents use it differently, `skills/envpaste/SKILL.md`.
 - Repo: `github.com/darksiderkos/envpaste`, remote `origin`. Kos allowed pushing to it (2026-12-14).
-  It stays private until Kos says to make it public.
+  Public since 2026-12-14: everything pushed is published.
