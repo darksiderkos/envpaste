@@ -51,7 +51,7 @@ const page = watch(await browser.newPage({ viewport: { width: 800, height: 1100 
 await page.goto(req.fill_url);
 await page.getByRole("heading", { name: "shop-api: Stripe and database" }).waitFor();
 assert.equal(await page.textContent("#code"), req.check_code, "page computes the same check code");
-assert.equal(await page.textContent("#requester"), "e2e");
+assert.equal(await page.textContent("#requester"), process.env.ENVPASTE_REQUESTER ?? "e2e");
 assert.match(await page.textContent("#expires"), /^(29|30):\d\d$/);
 
 // The format warning shows for a wrong value and goes away for a right one.

@@ -51,5 +51,6 @@ If the human pastes a secret into the chat anyway, it is now in the transcript: 
 
 - `envpaste: command not found`: the human installs it, see https://github.com/darksiderkos/envpaste#install
 - `no server` or `no agent token`: the human sets `ENVPASTE_URL` and `ENVPASTE_TOKEN` in the environment or in `~/.config/envpaste/env`.
+- Blocked by a sandbox or permission prompt: envpaste needs network access and write access to `~/.local/state/envpaste` and to the target file; ask the human to allow `envpaste` commands.
 
 `envpaste help` lists every command and option.

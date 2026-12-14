@@ -77,6 +77,20 @@ done
 
 For one project only, put it in the repo's `.claude/skills/envpaste/` or `.agents/skills/envpaste/`.
 
+The CLI needs network access and write access to its state folder, `~/.local/state/envpaste`.
+
+- **Claude Code:** allow `Bash(envpaste:*)` in your permissions to skip a prompt per command.
+- **Codex** in the `workspace-write` sandbox: create the folder (`mkdir -p ~/.local/state/envpaste`)
+  and add to `~/.codex/config.toml`:
+
+  ```toml
+  [sandbox_workspace_write]
+  network_access = true
+  writable_roots = ["/home/you/.local/state/envpaste"]
+  ```
+
+  `codex exec` runs read-only unless you pass `--sandbox workspace-write`.
+
 ### 4. Try it
 
 ```console
