@@ -292,7 +292,7 @@ dependencies = [
 
 [[package]]
 name = "envpaste"
-version = "0.1.0"
+version = "0.1.1"
 dependencies = [
  "axum",
  "envpaste-protocol",
@@ -307,7 +307,7 @@ dependencies = [
 
 [[package]]
 name = "envpaste-protocol"
-version = "0.1.0"
+version = "0.1.1"
 dependencies = [
  "aes-gcm",
  "base64",
@@ -321,7 +321,7 @@ dependencies = [
 
 [[package]]
 name = "envpaste-server"
-version = "0.1.0"
+version = "0.1.1"
 dependencies = [
  "axum",
  "envpaste-protocol",
