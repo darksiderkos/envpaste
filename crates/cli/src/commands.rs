@@ -24,7 +24,7 @@ envpaste {version}: ask a human for secrets through a one-time web form.
 Values are encrypted in the human's browser and decrypted here. They never pass through the chat.
 
 Usage:
-  envpaste request NAME[?][:hint] ... [--title TEXT] [--ttl 30m] [--reads 3]
+  envpaste request NAME[?][:hint] ... [--title TEXT] [--ttl 4h] [--reads 3]
                    [--pattern NAME=REGEX] [--notify URL] [--notify-format text|ntfy|json]
                    [--no-notify] [--json]
       Ask for values. NAME? marks an optional one. Prints a link and a check code for the human.

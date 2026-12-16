@@ -281,7 +281,7 @@ async fn requests_expire() {
     let mut body = create_body();
     body["ttl_seconds"] = json!(60);
     let c = create(&t.app, body).await;
-    let keep = create(&t.app, create_body()).await; // default 30 min
+    let keep = create(&t.app, create_body()).await; // default 4 h
     tokio::time::advance(Duration::from_secs(61)).await;
 
     assert_eq!(call(&t.app, "GET", &format!("/api/fill/{}", c.fill), None, None).await.0, StatusCode::NOT_FOUND);
@@ -290,7 +290,7 @@ async fn requests_expire() {
     let (s, _, _) = call(&t.app, "GET", &format!("/api/requests/{}", keep.id), Some(&keep.pickup), None).await;
     assert_eq!(s, StatusCode::OK);
 
-    tokio::time::advance(Duration::from_secs(30 * 60)).await;
+    tokio::time::advance(Duration::from_secs(4 * 3600)).await;
     assert_eq!(t.store.sweep(), 1);
     assert_eq!(t.store.open(), 0);
 }

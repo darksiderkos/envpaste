@@ -29,7 +29,7 @@ agent: envpaste wait <id> && envpaste pull <id> --out .env
 ```
 
 The link works once. The server forgets the request after it is read a few times (3 by default) or
-when it expires (30 minutes by default).
+when it expires (4 hours by default).
 
 ## Quick start
 
@@ -53,7 +53,7 @@ Fill in GREETING here:
   http://localhost:17892/f/tix3LHBbmj04B0XcXE6BsA
 
 Check code: B8D5-B69E (the page must show the same code)
-Expires in 30 min.
+Expires in 4 h.
 
 Request id: _TqE-pcqpJ8_VC1Dp-zSPg. Next: envpaste wait _TqE-pcqpJ8_VC1Dp-zSPg
 $ envpaste wait _TqE-pcqpJ8_VC1Dp-zSPg
@@ -105,7 +105,7 @@ The CLI needs network access and write access to its state folder, `~/.local/sta
 ## Using the CLI
 
 ```
-envpaste request NAME[?][:hint] ... [--title TEXT] [--ttl 30m] [--reads 3]
+envpaste request NAME[?][:hint] ... [--title TEXT] [--ttl 4h] [--reads 3]
                  [--pattern NAME=REGEX] [--notify URL] [--notify-format text|ntfy|json]
                  [--no-notify] [--json]
 envpaste wait ID [--timeout 10m] [--json]      exit 0 filled, 2 gone, 3 timeout
@@ -152,7 +152,7 @@ ntfy server.
 | `ENVPASTE_PUBLIC_URL` | required | Base URL in fill links |
 | `ENVPASTE_AGENT_TOKENS` | required | `label:token[,label:token...]`; tokens at least 16 characters; the label shows on the page |
 | `ENVPASTE_LISTEN` | `0.0.0.0:8080` | |
-| `ENVPASTE_DEFAULT_TTL` / `ENVPASTE_MAX_TTL` | `30m` / `24h` | How long a link works |
+| `ENVPASTE_DEFAULT_TTL` / `ENVPASTE_MAX_TTL` | `4h` / `24h` | How long a link works |
 | `ENVPASTE_DEFAULT_READS` / `ENVPASTE_MAX_READS` | `3` / `10` | Pickups before the answer is wiped |
 | `ENVPASTE_MAX_OPEN` | `100` | Open requests at once |
 

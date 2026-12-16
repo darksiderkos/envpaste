@@ -69,7 +69,7 @@ decrypt locally → --out .env / --stdout pipe
 | `title`, `requester` | Title from the agent; requester = label of the agent token used. |
 | `keys[]` | `name`, `hint?`, `pattern?`, `optional?` |
 | `public_key` | X25519, 32 bytes, from the CLI |
-| `expires_at` | TTL default 30 min, max 24 h |
+| `expires_at` | TTL default 4 h, max 24 h |
 | `max_reads`, `reads` | Default 3, max 10 |
 | `state` | `pending` → `filled`. Expired, cancelled and fully read requests are wiped and answer `404`. |
 | `payload` | `{ephemeral_public_key, nonce, ciphertext}` once filled, max 64 KiB |
@@ -104,7 +104,7 @@ engine out of the binary).
 | `ENVPASTE_AGENT_TOKENS` | required: `label:token[,label:token...]` (label shows on the page as the requester) |
 | `ENVPASTE_PUBLIC_URL` | required: base URL used in fill links |
 | `ENVPASTE_LISTEN` | `0.0.0.0:8080` |
-| `ENVPASTE_DEFAULT_TTL` / `ENVPASTE_MAX_TTL` | `30m` / `24h` |
+| `ENVPASTE_DEFAULT_TTL` / `ENVPASTE_MAX_TTL` | `4h` / `24h`, the default never above the maximum |
 | `ENVPASTE_DEFAULT_READS` / `ENVPASTE_MAX_READS` | `3` / `10` |
 | `ENVPASTE_MAX_OPEN` | `100` open requests |
 
@@ -129,7 +129,7 @@ engine out of the binary).
 ## CLI
 
 ```
-envpaste request NAME[?][:hint] ... [--title T] [--ttl 30m] [--reads 3] [--pattern NAME=REGEX]
+envpaste request NAME[?][:hint] ... [--title T] [--ttl 4h] [--reads 3] [--pattern NAME=REGEX]
                  [--notify URL] [--notify-format text|ntfy|json] [--no-notify] [--json]
 envpaste wait <id> [--timeout 10m] [--json]
 envpaste status <id> [--json]

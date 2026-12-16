@@ -17,7 +17,7 @@ Configuration comes from environment variables:
   ENVPASTE_PUBLIC_URL      required, base URL of fill links (https://...)
   ENVPASTE_AGENT_TOKENS    required, label:token[,label:token...] (tokens >= 16 chars)
   ENVPASTE_LISTEN          default 0.0.0.0:8080
-  ENVPASTE_DEFAULT_TTL     default 30m      ENVPASTE_MAX_TTL    default 24h
+  ENVPASTE_DEFAULT_TTL     default 4h       ENVPASTE_MAX_TTL    default 24h
   ENVPASTE_DEFAULT_READS   default 3        ENVPASTE_MAX_READS  default 10
   ENVPASTE_MAX_OPEN        default 100 open requests
 ";

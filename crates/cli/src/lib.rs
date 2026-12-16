@@ -45,13 +45,16 @@ pub fn unix_now() -> u64 {
     std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map_or(0, |d| d.as_secs())
 }
 
-/// "30 min", "2 h 5 min", "45 s".
+/// "30 min", "2 h 5 min", "45 s". Rounds up to whole minutes, so a fresh 4 h link reads "4 h".
 pub fn human_duration(secs: u64) -> String {
-    match secs {
-        0..60 => format!("{secs} s"),
-        60..3600 => format!("{} min", secs.div_ceil(60)),
-        _ if secs % 3600 < 60 => format!("{} h", secs / 3600),
-        _ => format!("{} h {} min", secs / 3600, (secs % 3600) / 60),
+    if secs < 60 {
+        return format!("{secs} s");
+    }
+    let mins = secs.div_ceil(60);
+    match (mins / 60, mins % 60) {
+        (0, m) => format!("{m} min"),
+        (h, 0) => format!("{h} h"),
+        (h, m) => format!("{h} h {m} min"),
     }
 }
 
@@ -63,6 +66,7 @@ mod tests {
         assert_eq!(super::human_duration(1800), "30 min");
         assert_eq!(super::human_duration(1799), "30 min");
         assert_eq!(super::human_duration(7200), "2 h");
+        assert_eq!(super::human_duration(14399), "4 h");
         assert_eq!(super::human_duration(7500), "2 h 5 min");
     }
 }

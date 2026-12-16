@@ -28,7 +28,9 @@ envpaste carries secrets from the human to a file without passing through this c
 
 3. **Hand over** the link and the check code from the output, word for word, with one sentence on what the values are for. The human compares the check code with the one on the page. Done when the human has both.
 
-4. **Wait**: `envpaste wait <id>`. Exit 0: filled. Exit 3: not yet; the link still works, so run `wait` again or check in with the human. Exit 2: the request is gone (expired or cancelled); request again.
+4. **Wait**: `envpaste wait <id>`. Exit 0: filled. Exit 3: not yet; the link still works, so run `wait` again or check in with the human. Exit 2: the request is gone (expired or cancelled) and its link is dead. If the human didn't cancel it, repeat the same `request` right away and hand over the new link and check code, saying that they replace the old ones.
+
+   A link works for 4 hours by default. When the human will be away longer, request with `--ttl 24h`.
 
 5. **Deliver** the values straight to their destination:
    - dotenv file: `envpaste pull <id> --out .env` (merges; other lines stay as they are)

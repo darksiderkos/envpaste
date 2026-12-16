@@ -51,8 +51,9 @@ impl Config {
         let num =
             |k: &str, d: u64| var(k).map_or(Ok(d), |v| v.parse::<u64>().map_err(|_| format!("{k}: not a number")));
 
-        let default_ttl = dur("ENVPASTE_DEFAULT_TTL", Duration::from_secs(30 * 60))?;
         let max_ttl = dur("ENVPASTE_MAX_TTL", Duration::from_secs(24 * 3600))?;
+        // Long enough for a human who comes back to the agent later; a lower maximum lowers it too.
+        let default_ttl = dur("ENVPASTE_DEFAULT_TTL", Duration::from_secs(4 * 3600).min(max_ttl))?;
         let default_reads = num("ENVPASTE_DEFAULT_READS", 3)? as u32;
         let max_reads = num("ENVPASTE_MAX_READS", 10)? as u32;
         let max_open = num("ENVPASTE_MAX_OPEN", 100)? as usize;
@@ -123,7 +124,7 @@ mod tests {
         let c = cfg(&BASE).unwrap();
         assert_eq!(c.public_url, "https://paste.example");
         assert_eq!(c.listen, "0.0.0.0:8080");
-        assert_eq!(c.default_ttl, Duration::from_secs(1800));
+        assert_eq!(c.default_ttl, Duration::from_secs(4 * 3600));
         assert_eq!((c.default_reads, c.max_reads, c.max_open), (3, 10, 100));
         assert_eq!(c.agent_tokens[0].label, "laptop");
     }
@@ -138,6 +139,13 @@ mod tests {
         assert!(cfg(&[("ENVPASTE_PUBLIC_URL", "paste.example"), BASE[1]]).is_err());
         assert!(cfg(&[BASE[0], BASE[1], ("ENVPASTE_DEFAULT_TTL", "10s")]).is_err());
         assert!(cfg(&[BASE[0], BASE[1], ("ENVPASTE_DEFAULT_READS", "11")]).is_err());
+    }
+
+    #[test]
+    fn default_ttl_stays_within_the_maximum() {
+        let c = cfg(&[BASE[0], BASE[1], ("ENVPASTE_MAX_TTL", "1h")]).unwrap();
+        assert_eq!((c.default_ttl, c.max_ttl), (Duration::from_secs(3600), Duration::from_secs(3600)));
+        assert!(cfg(&[BASE[0], BASE[1], ("ENVPASTE_MAX_TTL", "1h"), ("ENVPASTE_DEFAULT_TTL", "2h")]).is_err());
     }
 
     #[test]
